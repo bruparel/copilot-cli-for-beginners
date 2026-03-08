@@ -282,13 +282,19 @@ class BookCollection:
     def remove_book(self, title: str) -> bool:
         """Remove a book from the collection by title and save to disk.
 
+        Uses an exact, case-insensitive match — ``"dune"`` removes ``"Dune"``
+        but ``"Dun"`` or ``"Dune Messiah"`` are left untouched.
+
         Args:
-            title (str): The title of the book to remove.
-                Comparison is case-insensitive.
+            title (str): The title of the book to remove. Must be a non-empty,
+                non-whitespace string. Comparison is case-insensitive.
 
         Returns:
             bool: ``True`` if the book was found and removed, ``False`` if no
             book with the given title exists in the collection.
+
+        Raises:
+            ValueError: If ``title`` is empty or contains only whitespace.
 
         Example:
             >>> collection = BookCollection()
@@ -301,6 +307,8 @@ class BookCollection:
             >>> collection.remove_book("Nonexistent")
             False
         """
+        if not title or not title.strip():
+            raise ValueError("Title cannot be empty.")
         book = self.find_book_by_title(title)
         if book:
             self.books.remove(book)

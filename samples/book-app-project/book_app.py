@@ -31,9 +31,14 @@ def handle_remove():
     print("\nRemove a Book\n")
 
     title = input("Enter the title of the book to remove: ").strip()
-    collection.remove_book(title)
+    if not title:
+        print("\nTitle cannot be empty.\n")
+        return
 
-    print("\nBook removed if it existed.\n")
+    if collection.remove_book(title):
+        print(f"\n'{title}' has been removed from the collection.\n")
+    else:
+        print(f"\nNo book found with the title '{title}'.\n")
 
 
 def handle_find():

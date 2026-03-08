@@ -76,6 +76,19 @@ def test_remove_book_invalid():
     assert result is False
 
 
+def test_remove_book_empty_title():
+    collection = BookCollection()
+    with pytest.raises(ValueError, match="Title cannot be empty"):
+        collection.remove_book("")
+
+
+def test_remove_book_whitespace_title():
+    collection = BookCollection()
+    with pytest.raises(ValueError, match="Title cannot be empty"):
+        collection.remove_book("   ")
+
+
+
 def test_rate_book():
     collection = BookCollection()
     collection.add_book("Dune", "Frank Herbert", 1965)
