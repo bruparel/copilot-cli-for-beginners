@@ -1,24 +1,10 @@
 import sys
 from books import BookCollection
+from utils import show_books
 
 
 # Global collection instance
 collection = BookCollection()
-
-
-def show_books(books):
-    """Display books in a user-friendly format."""
-    if not books:
-        print("No books found.")
-        return
-
-    print("\nYour Book Collection:\n")
-
-    for index, book in enumerate(books, start=1):
-        status = "✓" if book.read else " "
-        print(f"{index}. [{status}] {book.title} by {book.author} ({book.year})")
-
-    print()
 
 
 def handle_list():
@@ -59,6 +45,37 @@ def handle_find():
     show_books(books)
 
 
+def handle_rate():
+    print("\nRate a Book\n")
+
+    title = input("Enter the title of the book to rate: ").strip()
+    rating_str = input("Rating (1-5): ").strip()
+
+    try:
+        rating = int(rating_str)
+        if collection.rate_book(title, rating):
+            print(f"\nRated \"{title}\" with {'★' * rating}{'☆' * (5 - rating)}.\n")
+        else:
+            print("\nBook not found.\n")
+    except ValueError as e:
+        print(f"\nError: {e}\n")
+
+
+def handle_review():
+    print("\nReview a Book\n")
+
+    title = input("Enter the title of the book to review: ").strip()
+    review = input("Your review: ").strip()
+
+    try:
+        if collection.review_book(title, review):
+            print(f"\nReview added for \"{title}\".\n")
+        else:
+            print("\nBook not found.\n")
+    except ValueError as e:
+        print(f"\nError: {e}\n")
+
+
 def show_help():
     print("""
 Book Collection Helper
@@ -68,8 +85,21 @@ Commands:
   add      - Add a new book
   remove   - Remove a book by title
   find     - Find books by author
+  rate     - Rate a book (1-5 stars)
+  review   - Write a review for a book
   help     - Show this help message
 """)
+
+
+COMMANDS = {
+    "list": handle_list,
+    "add": handle_add,
+    "remove": handle_remove,
+    "find": handle_find,
+    "rate": handle_rate,
+    "review": handle_review,
+    "help": show_help,
+}
 
 
 def main():
@@ -78,17 +108,10 @@ def main():
         return
 
     command = sys.argv[1].lower()
+    handler = COMMANDS.get(command)
 
-    if command == "list":
-        handle_list()
-    elif command == "add":
-        handle_add()
-    elif command == "remove":
-        handle_remove()
-    elif command == "find":
-        handle_find()
-    elif command == "help":
-        show_help()
+    if handler:
+        handler()
     else:
         print("Unknown command.\n")
         show_help()

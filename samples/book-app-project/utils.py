@@ -1,4 +1,12 @@
-def print_menu():
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from books import Book
+
+
+def print_menu() -> None:
     print("\n📚 Book Collection App")
     print("1. Add a book")
     print("2. List books")
@@ -8,12 +16,36 @@ def print_menu():
 
 
 def get_user_choice() -> str:
-    return input("Choose an option (1-5): ").strip()
+    choice = input("Choose an option (1-5): ").strip()
+    if not choice:
+        print("No input provided. Please enter a number between 1 and 5.")
+        return ""
+    if not choice.isdigit():
+        print(f"'{choice}' is not a valid number. Please enter a number between 1 and 5.")
+        return ""
+    return choice
 
 
-def get_book_details():
+def get_book_details() -> tuple[str, str, int] | None:
+    """Prompt the user for book information via stdin.
+
+    Collects title, author, and publication year interactively.
+    Title and author are required; empty values cause an early exit.
+    An invalid year defaults to 0.
+
+    Returns:
+        tuple[str, str, int]: A tuple of (title, author, year) on success.
+        None: If the user provides an empty title or author.
+    """
     title = input("Enter book title: ").strip()
+    if not title:
+        print("Title cannot be empty.")
+        return None
+
     author = input("Enter author: ").strip()
+    if not author:
+        print("Author cannot be empty.")
+        return None
 
     year_input = input("Enter publication year: ").strip()
     try:
@@ -25,12 +57,19 @@ def get_book_details():
     return title, author, year
 
 
-def print_books(books):
+def show_books(books: list[Book]) -> None:
+    """Display books in a user-friendly format."""
     if not books:
-        print("No books in your collection.")
+        print("No books found.")
         return
 
-    print("\nYour Books:")
+    print("\nYour Book Collection:\n")
+
     for index, book in enumerate(books, start=1):
-        status = "✅ Read" if book.read else "📖 Unread"
-        print(f"{index}. {book.title} by {book.author} ({book.year}) - {status}")
+        status = "✓" if book.read else " "
+        stars = "★" * book.rating + "☆" * (5 - book.rating) if book.rating else "No rating"
+        print(f"{index}. [{status}] {book.title} by {book.author} ({book.year}) {stars}")
+        if book.review:
+            print(f"      Review: \"{book.review}\"")
+
+    print()
