@@ -517,12 +517,12 @@ class TestFindByAuthorEdgeCases:
         assert len(result) == 1
         assert result[0].title == "The Lord of the Rings"
 
-    def test_multiple_first_names_partial_does_not_match(self, collection):
+    def test_multiple_first_names_partial_matches(self, collection):
         collection.add_book("The Lord of the Rings", "John Ronald Reuel Tolkien", 1954)
 
-        assert collection.find_by_author("John Tolkien") == []
-        assert collection.find_by_author("Tolkien") == []
-        assert collection.find_by_author("John Ronald") == []
+        assert collection.find_by_author("John Tolkien") == []  # non-contiguous substring won't match
+        assert len(collection.find_by_author("Tolkien")) == 1
+        assert len(collection.find_by_author("John Ronald")) == 1
 
     def test_empty_string_author_returns_empty(self, collection):
         collection.add_book("Some Book", "Real Author", 2020)
@@ -578,6 +578,99 @@ class TestFindByAuthorEdgeCases:
         assert len(collection.find_by_author("村上春樹")) == 1
         assert len(collection.find_by_author("Михаил Булгаков")) == 1
         assert collection.find_by_author("Haruki Murakami") == []
+
+
+# ---------------------------------------------------------------------------
+# find_by_author partial matching
+# ---------------------------------------------------------------------------
+
+
+class TestFindByAuthorPartialMatch:
+    """Tests for case-insensitive partial (substring) author matching."""
+
+    def test_last_name_only(self, collection):
+        """Partial match on last name finds the book."""
+        collection.add_book("Dune", "Frank Herbert", 1965)
+
+        result = collection.find_by_author("Herbert")
+
+        assert len(result) == 1
+        assert result[0].title == "Dune"
+
+    def test_first_name_only(self, collection):
+        """Partial match on first name finds the book."""
+        collection.add_book("Dune", "Frank Herbert", 1965)
+
+        result = collection.find_by_author("Frank")
+
+        assert len(result) == 1
+
+    @pytest.mark.parametrize("query", [
+        "frank herbert",
+        "FRANK HERBERT",
+        "Frank HERBERT",
+        "frank Herbert",
+    ])
+    def test_case_variations(self, collection, query):
+        """Case-insensitive matching works for all case combinations."""
+        collection.add_book("Dune", "Frank Herbert", 1965)
+
+        result = collection.find_by_author(query)
+
+        assert len(result) == 1
+        assert result[0].author == "Frank Herbert"
+
+    @pytest.mark.parametrize("query", [
+        "herbert",
+        "HERBERT",
+        "Herbert",
+        "hERBERT",
+    ])
+    def test_partial_with_case_variations(self, collection, query):
+        """Partial substring matching is also case-insensitive."""
+        collection.add_book("Dune", "Frank Herbert", 1965)
+
+        assert len(collection.find_by_author(query)) == 1
+
+    def test_no_match_returns_empty(self, collection):
+        """Completely unrelated query returns empty list."""
+        collection.add_book("Dune", "Frank Herbert", 1965)
+
+        assert collection.find_by_author("Tolkien") == []
+
+    def test_non_contiguous_substring_no_match(self, collection):
+        """Non-contiguous parts of the name do not match."""
+        collection.add_book("Dune", "Frank Herbert", 1965)
+
+        assert collection.find_by_author("Frank Bert") == []
+
+    def test_partial_matches_multiple_authors(self, collection):
+        """Partial query matching multiple authors returns all matches."""
+        collection.add_book("Dune", "Frank Herbert", 1965)
+        collection.add_book("Soul Music", "Frank Zappa", 1994)
+        collection.add_book("1984", "George Orwell", 1949)
+
+        result = collection.find_by_author("Frank")
+
+        assert len(result) == 2
+        titles = {b.title for b in result}
+        assert titles == {"Dune", "Soul Music"}
+
+    def test_single_character_match(self, collection):
+        """Single character matches any author containing it."""
+        collection.add_book("Dune", "Frank Herbert", 1965)
+        collection.add_book("1984", "George Orwell", 1949)
+
+        result = collection.find_by_author("r")
+
+        assert len(result) == 2  # both contain 'r'
+
+    def test_accented_partial_match(self, collection):
+        """Partial match works with accented characters."""
+        collection.add_book("Blindness", "José Saramago", 1995)
+
+        assert len(collection.find_by_author("Saramago")) == 1
+        assert len(collection.find_by_author("josé")) == 1
 
 
 # ---------------------------------------------------------------------------

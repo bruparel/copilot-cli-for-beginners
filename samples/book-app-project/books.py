@@ -282,7 +282,7 @@ class BookCollection:
             True
         """
         for book in self.books:
-            if book.title.lower() == title.lower():
+            if book.title.casefold() == title.casefold():
                 return book
         return None
 
@@ -353,16 +353,16 @@ class BookCollection:
         return False
 
     def find_by_author(self, author: str) -> List[Book]:
-        """Find all books by a given author using a case-insensitive match.
+        """Find all books by a given author using a case-insensitive partial match.
 
         Args:
-            author (str): The author name to search for. Comparison is
-                case-insensitive (e.g. ``"orwell"`` matches ``"George Orwell"``
-                only if the stored value is an exact case-insensitive match).
+            author (str): The author name (or partial name) to search for.
+                Comparison is case-insensitive and supports substrings
+                (e.g. ``"orwell"`` matches ``"George Orwell"``).
 
         Returns:
             List[Book]: A list of all :class:`Book` instances whose ``author``
-            field matches ``author`` case-insensitively.  Returns an empty
+            field contains ``author`` case-insensitively.  Returns an empty
             list if no matches are found.
 
         Example:
@@ -371,12 +371,12 @@ class BookCollection:
             Book(...)
             >>> collection.add_book("Animal Farm", "George Orwell", 1945)
             Book(...)
-            >>> len(collection.find_by_author("george orwell"))
+            >>> len(collection.find_by_author("orwell"))
             2
             >>> collection.find_by_author("Unknown Author")
             []
         """
-        return [b for b in self.books if b.author.lower() == author.lower()]
+        return [b for b in self.books if author.strip() and author.casefold() in b.author.casefold()]
 
     def rate_book(self, title: str, rating: int) -> bool:
         """Assign a star rating to a book and save to disk.

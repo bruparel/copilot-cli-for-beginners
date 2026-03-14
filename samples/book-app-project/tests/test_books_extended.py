@@ -229,10 +229,12 @@ class TestFindByAuthor:
     def test_empty_collection(self, collection):
         assert collection.find_by_author("Anyone") == []
 
-    def test_partial_author_name_not_matched(self, collection):
-        """Current behavior: partial names are not matched."""
+    def test_partial_author_name_matched(self, collection):
+        """Partial names are now matched via substring search."""
         collection.add_book("Dune", "Frank Herbert", 1965)
-        assert collection.find_by_author("Frank") == []
+        result = collection.find_by_author("Frank")
+        assert len(result) == 1
+        assert result[0].title == "Dune"
 
 
 # ---------------------------------------------------------------------------
