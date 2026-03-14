@@ -33,21 +33,23 @@ class TestGetBookDetails:
 
         assert result == ("Dune", "Frank Herbert", 1965)
 
-    def test_year_zero(self, monkeypatch):
+    def test_year_zero(self, monkeypatch, capsys):
         inputs = iter(["Ancient Text", "Unknown", "0"])
         monkeypatch.setattr("builtins.input", lambda _: next(inputs))
 
         result = get_book_details()
 
-        assert result == ("Ancient Text", "Unknown", 0)
+        assert result is None
+        assert "Invalid year" in capsys.readouterr().out
 
-    def test_negative_year(self, monkeypatch):
+    def test_negative_year(self, monkeypatch, capsys):
         inputs = iter(["The Republic", "Plato", "-380"])
         monkeypatch.setattr("builtins.input", lambda _: next(inputs))
 
         result = get_book_details()
 
-        assert result == ("The Republic", "Plato", -380)
+        assert result is None
+        assert "Invalid year" in capsys.readouterr().out
 
     # --- Empty strings ---
 
@@ -98,14 +100,50 @@ class TestGetBookDetails:
         "!@#$",
         "12 34",
     ])
-    def test_invalid_year_defaults_to_zero(self, monkeypatch, capsys, invalid_year):
+    def test_invalid_year_returns_none(self, monkeypatch, capsys, invalid_year):
         inputs = iter(["Some Book", "Some Author", invalid_year])
         monkeypatch.setattr("builtins.input", lambda _: next(inputs))
 
         result = get_book_details()
 
-        assert result == ("Some Book", "Some Author", 0)
+        assert result is None
         assert "Invalid year" in capsys.readouterr().out
+
+    def test_year_below_min_returns_none(self, monkeypatch, capsys):
+        inputs = iter(["Old Book", "Author", "1449"])
+        monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+        result = get_book_details()
+
+        assert result is None
+        assert "Invalid year" in capsys.readouterr().out
+
+    def test_year_above_max_returns_none(self, monkeypatch, capsys):
+        inputs = iter(["Future Book", "Author", "9999"])
+        monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+        result = get_book_details()
+
+        assert result is None
+        assert "Invalid year" in capsys.readouterr().out
+
+    def test_year_at_min_boundary(self, monkeypatch):
+        inputs = iter(["Gutenberg Book", "Author", "1450"])
+        monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+        result = get_book_details()
+
+        assert result == ("Gutenberg Book", "Author", 1450)
+
+    def test_year_at_max_boundary(self, monkeypatch):
+        from datetime import datetime
+        current_year = str(datetime.now().year)
+        inputs = iter(["New Book", "Author", current_year])
+        monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+        result = get_book_details()
+
+        assert result == ("New Book", "Author", int(current_year))
 
     # --- Very long titles ---
 

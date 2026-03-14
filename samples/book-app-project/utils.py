@@ -2,6 +2,10 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from datetime import datetime
+
+from books import validate_year, MIN_YEAR
+
 if TYPE_CHECKING:
     from books import Book
 
@@ -31,11 +35,11 @@ def get_book_details() -> tuple[str, str, int] | None:
 
     Collects title, author, and publication year interactively.
     Title and author are required; empty values cause an early exit.
-    An invalid year defaults to 0.
+    Year must be between 1450 and the current year.
 
     Returns:
         tuple[str, str, int]: A tuple of (title, author, year) on success.
-        None: If the user provides an empty title or author.
+        None: If the user provides an empty title, author, or invalid year.
     """
     title = input("Enter book title: ").strip()
     if not title:
@@ -50,9 +54,11 @@ def get_book_details() -> tuple[str, str, int] | None:
     year_input = input("Enter publication year: ").strip()
     try:
         year = int(year_input)
+        validate_year(year)
     except ValueError:
-        print("Invalid year. Defaulting to 0.")
-        year = 0
+        max_year = datetime.now().year
+        print(f"Invalid year. Year must be between {MIN_YEAR} and {max_year}.")
+        return None
 
     return title, author, year
 

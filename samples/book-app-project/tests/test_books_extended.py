@@ -25,23 +25,6 @@ from books import Book, BookCollection
 from dataclasses import asdict
 
 
-# ---------------------------------------------------------------------------
-# Shared fixture
-# ---------------------------------------------------------------------------
-
-@pytest.fixture(autouse=True)
-def use_temp_data_file(tmp_path, monkeypatch):
-    """Redirect DATA_FILE to a fresh temp path for every test."""
-    temp_file = tmp_path / "data.json"
-    temp_file.write_text("[]")
-    monkeypatch.setattr(books, "DATA_FILE", str(temp_file))
-
-
-@pytest.fixture
-def collection():
-    return BookCollection()
-
-
 @pytest.fixture
 def collection_with_books():
     col = BookCollection()
@@ -159,15 +142,15 @@ class TestAddBook:
         book = collection.add_book("Title", "", 2000)
         assert book.author == ""
 
-    def test_zero_year_accepted(self, collection):
-        """Current behavior: year=0 is not validated — documents the gap."""
-        book = collection.add_book("Title", "Author", 0)
-        assert book.year == 0
+    def test_zero_year_rejected(self, collection):
+        """Year=0 is now rejected — must be between 1450 and current year."""
+        with pytest.raises(ValueError, match="Year must be between"):
+            collection.add_book("Title", "Author", 0)
 
-    def test_negative_year_accepted(self, collection):
-        """Current behavior: negative year is not validated — documents the gap."""
-        book = collection.add_book("Title", "Author", -500)
-        assert book.year == -500
+    def test_negative_year_rejected(self, collection):
+        """Negative year is now rejected — must be between 1450 and current year."""
+        with pytest.raises(ValueError, match="Year must be between"):
+            collection.add_book("Title", "Author", -500)
 
     def test_multiple_books_added(self, collection):
         collection.add_book("Book A", "Author", 2000)

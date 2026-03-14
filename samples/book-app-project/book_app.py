@@ -1,5 +1,5 @@
 import sys
-from books import BookCollection
+from books import BookCollection, validate_year
 from utils import show_books
 
 
@@ -12,6 +12,14 @@ def handle_list():
     show_books(books)
 
 
+def handle_list_unread():
+    books = collection.list_unread_books()
+    if not books:
+        print("\nNo unread books found.\n")
+    else:
+        show_books(books)
+
+
 def handle_add():
     print("\nAdd a New Book\n")
 
@@ -20,7 +28,10 @@ def handle_add():
     year_str = input("Year: ").strip()
 
     try:
-        year = int(year_str) if year_str else 0
+        if not year_str:
+            raise ValueError("Year is required.")
+        year = int(year_str)
+        validate_year(year)
         collection.add_book(title, author, year)
         print("\nBook added successfully.\n")
     except ValueError as e:
@@ -81,26 +92,45 @@ def handle_review():
         print(f"\nError: {e}\n")
 
 
+def handle_search():
+    print("\nSearch Books by Year Range\n")
+
+    start_str = input("Start year: ").strip()
+    end_str = input("End year: ").strip()
+
+    try:
+        start = int(start_str)
+        end = int(end_str)
+        books = collection.list_by_year_range(start, end)
+        show_books(books)
+    except ValueError as e:
+        print(f"\nError: {e}\n")
+
+
 def show_help():
     print("""
 Book Collection Helper
 
 Commands:
-  list     - Show all books
-  add      - Add a new book
-  remove   - Remove a book by title
-  find     - Find books by author
-  rate     - Rate a book (1-5 stars)
-  review   - Write a review for a book
-  help     - Show this help message
+  list         - Show all books
+  list-unread  - Show unread books only
+  add          - Add a new book
+  remove       - Remove a book by title
+  find         - Find books by author
+  search       - Search books by year range
+  rate         - Rate a book (1-5 stars)
+  review       - Write a review for a book
+  help         - Show this help message
 """)
 
 
 COMMANDS = {
     "list": handle_list,
+    "list-unread": handle_list_unread,
     "add": handle_add,
     "remove": handle_remove,
     "find": handle_find,
+    "search": handle_search,
     "rate": handle_rate,
     "review": handle_review,
     "help": show_help,

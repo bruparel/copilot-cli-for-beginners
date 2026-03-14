@@ -1,8 +1,20 @@
 import json
 from dataclasses import dataclass, asdict
+from datetime import datetime
 from typing import List, Optional
 
 DATA_FILE = "data.json"
+
+MIN_YEAR = 1450
+
+
+def validate_year(year: int) -> None:
+    """Raise ValueError if year is outside the valid range (1450–current year)."""
+    max_year = datetime.now().year
+    if not isinstance(year, int) or isinstance(year, bool):
+        raise ValueError(f"Year must be an integer between {MIN_YEAR} and {max_year}.")
+    if year < MIN_YEAR or year > max_year:
+        raise ValueError(f"Year must be between {MIN_YEAR} and {max_year}.")
 
 
 @dataclass
@@ -152,13 +164,15 @@ class BookCollection:
             title (str): The title of the book. Must be a non-empty, non-whitespace
                 string.
             author (str): The name of the author.
-            year (int): The publication year (e.g. ``1984``).
+            year (int): The publication year. Must be between 1450 and the
+                current year (inclusive).
 
         Returns:
             Book: The newly created :class:`Book` instance that was added.
 
         Raises:
-            ValueError: If ``title`` is empty or contains only whitespace.
+            ValueError: If ``title`` is empty or contains only whitespace,
+                or if ``year`` is outside the range 1450–current year.
 
         Example:
             >>> collection = BookCollection()
@@ -170,6 +184,7 @@ class BookCollection:
         """
         if not title or not title.strip():
             raise ValueError("Title cannot be empty.")
+        validate_year(year)
         book = Book(title=title, author=author, year=year)
         self.books.append(book)
         self.save_books()
@@ -190,6 +205,27 @@ class BookCollection:
             1
         """
         return self.books
+
+    def list_unread_books(self) -> List[Book]:
+        """Return only books that have not been marked as read.
+
+        Returns:
+            List[Book]: A list of every :class:`Book` in the collection
+            whose ``read`` attribute is ``False``.  Returns an empty list
+            if no unread books exist.
+
+        Example:
+            >>> collection = BookCollection()
+            >>> collection.add_book("Dune", "Frank Herbert", 1965)
+            Book(...)
+            >>> len(collection.list_unread_books())
+            1
+            >>> collection.mark_as_read("Dune")
+            True
+            >>> collection.list_unread_books()
+            []
+        """
+        return [b for b in self.books if not b.read]
 
     def list_by_year(self, start: int, end: int) -> List[Book]:
         """Return all books published between start and end year inclusive.

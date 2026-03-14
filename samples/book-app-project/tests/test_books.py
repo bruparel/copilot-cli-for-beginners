@@ -10,29 +10,6 @@ import books
 from books import Book, BookCollection
 
 
-@pytest.fixture(autouse=True)
-def use_temp_data_file(tmp_path, monkeypatch):
-    """Use a temporary data file for each test."""
-    temp_file = tmp_path / "data.json"
-    temp_file.write_text("[]")
-    monkeypatch.setattr(books, "DATA_FILE", str(temp_file))
-
-
-@pytest.fixture
-def collection():
-    """Return a fresh, empty BookCollection."""
-    return BookCollection()
-
-
-@pytest.fixture
-def populated_collection(collection):
-    """Return a collection pre-loaded with three distinct books."""
-    collection.add_book("Dune", "Frank Herbert", 1965)
-    collection.add_book("1984", "George Orwell", 1949)
-    collection.add_book("Neuromancer", "William Gibson", 1984)
-    return collection
-
-
 # ---------------------------------------------------------------------------
 # Core CRUD operations
 # ---------------------------------------------------------------------------
@@ -196,6 +173,45 @@ def test_list_by_year_range_empty_collection():
     collection = BookCollection()
     results = collection.list_by_year_range(1900, 2100)
     assert results == []
+
+
+# ---------------------------------------------------------------------------
+# Year validation
+# ---------------------------------------------------------------------------
+
+
+class TestYearValidation:
+    """Verify that add_book rejects years outside 1450–current year."""
+
+    def test_year_zero_rejected(self, collection):
+        with pytest.raises(ValueError, match="Year must be between"):
+            collection.add_book("Book", "Author", 0)
+
+    def test_negative_year_rejected(self, collection):
+        with pytest.raises(ValueError, match="Year must be between"):
+            collection.add_book("Book", "Author", -1)
+
+    def test_year_below_min_rejected(self, collection):
+        with pytest.raises(ValueError, match="Year must be between"):
+            collection.add_book("Book", "Author", 1449)
+
+    def test_year_above_max_rejected(self, collection):
+        with pytest.raises(ValueError, match="Year must be between"):
+            collection.add_book("Book", "Author", 9999)
+
+    def test_year_at_min_boundary(self, collection):
+        book = collection.add_book("Gutenberg Book", "Author", 1450)
+        assert book.year == 1450
+
+    def test_year_at_max_boundary(self, collection):
+        from datetime import datetime
+        current_year = datetime.now().year
+        book = collection.add_book("New Book", "Author", current_year)
+        assert book.year == current_year
+
+    def test_valid_year_accepted(self, collection):
+        book = collection.add_book("1984", "Orwell", 1949)
+        assert book.year == 1949
 
 
 # ---------------------------------------------------------------------------
@@ -562,3 +578,42 @@ class TestFindByAuthorEdgeCases:
         assert len(collection.find_by_author("村上春樹")) == 1
         assert len(collection.find_by_author("Михаил Булгаков")) == 1
         assert collection.find_by_author("Haruki Murakami") == []
+
+
+# ---------------------------------------------------------------------------
+# List unread books
+# ---------------------------------------------------------------------------
+
+
+def test_list_unread_books_empty_collection_returns_empty(collection):
+    """Empty collection returns empty list."""
+    assert collection.list_unread_books() == []
+
+
+def test_list_unread_books_all_unread_returns_all(populated_collection):
+    """All books unread returns all three."""
+    unread = populated_collection.list_unread_books()
+    assert len(unread) == 3
+
+
+def test_list_unread_books_mixed_excludes_read(populated_collection):
+    """One book read returns only the two unread."""
+    populated_collection.mark_as_read("Dune")
+    unread = populated_collection.list_unread_books()
+    assert len(unread) == 2
+    assert all(not b.read for b in unread)
+    assert "Dune" not in [b.title for b in unread]
+
+
+def test_list_unread_books_all_read_returns_empty(populated_collection):
+    """All books read returns empty list."""
+    for book in populated_collection.books:
+        populated_collection.mark_as_read(book.title)
+    assert populated_collection.list_unread_books() == []
+
+
+def test_list_unread_books_returns_new_list(populated_collection):
+    """Returned list is a copy, not the internal list."""
+    unread = populated_collection.list_unread_books()
+    unread.clear()
+    assert len(populated_collection.books) == 3
